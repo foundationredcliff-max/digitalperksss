@@ -1,0 +1,36 @@
+kind = "web"
+previewPath = "/digital-perks/"
+title = "Digital Perks Admin"
+description = "A protected operations dashboard for managing a Telegram digital-goods shop, including products, orders, customers, payments, promotions and support."
+version = "1.0.0"
+id = "artifacts/digital-perks"
+router = "path"
+
+[[services]]
+name = "web"
+paths = ["/digital-perks/"]
+localPort = 19760
+
+[services.development]
+run = "pnpm --filter @workspace/digital-perks run dev"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/digital-perks", "run", "build"]
+serve = "static"
+publicDir = "artifacts/digital-perks/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19760"
+BASE_PATH = "/digital-perks/"
+
+[[services]]
+name = "api"
+paths = ["/digital-perks-api"]
+localPort = 19761
+
+[services.development]
+run = "PYTHONPATH=../.. python -m uvicorn digital_perks.api:app --host 0.0.0.0 --port $PORT"

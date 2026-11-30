@@ -1,0 +1,1 @@
+"""Digital Perks Telegram shop."""

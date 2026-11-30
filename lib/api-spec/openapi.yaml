@@ -1,0 +1,827 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Digital Perks Bot admin API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Telegram administrator session
+  - name: shop
+    description: Products, categories, customers and orders
+  - name: operations
+    description: Coupons, support, payments, emojis and campaigns
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /auth/me:
+    get:
+      operationId: getAdminSession
+      tags: [auth]
+      summary: Read the current administrator session
+      responses:
+        "200":
+          description: Current session, or unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSession"
+  /auth/config:
+    get:
+      operationId: getAdminLoginConfig
+      tags: [auth]
+      summary: Get public Telegram Login Widget settings
+      responses:
+        "200":
+          description: Public login widget configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminLoginConfig"
+  /auth/telegram:
+    post:
+      operationId: loginWithTelegram
+      tags: [auth]
+      summary: Verify Telegram Login Widget data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TelegramLogin"
+      responses:
+        "200":
+          description: Authenticated administrator
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSession"
+  /auth/logout:
+    post:
+      operationId: logoutAdmin
+      tags: [auth]
+      summary: End the administrator session
+      responses:
+        "204":
+          description: Signed out
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [shop]
+      summary: Get live shop totals and recent activity
+      responses:
+        "200":
+          description: Database-backed dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+  /products:
+    get:
+      operationId: listProducts
+      tags: [shop]
+      summary: List products
+      responses:
+        "200":
+          description: Products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+    post:
+      operationId: createProduct
+      tags: [shop]
+      summary: Create a product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "201":
+          description: Created product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+  /products/{productId}:
+    patch:
+      operationId: updateProduct
+      tags: [shop]
+      summary: Update a product
+      parameters:
+        - in: path
+          name: productId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductUpdate"
+      responses:
+        "200":
+          description: Updated product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+    delete:
+      operationId: deleteProduct
+      tags: [shop]
+      summary: Archive a product
+      parameters:
+        - in: path
+          name: productId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Product archived
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [shop]
+      summary: List product categories
+      responses:
+        "200":
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+    post:
+      operationId: createCategory
+      tags: [shop]
+      summary: Create a product category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+      responses:
+        "201":
+          description: Created category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+  /categories/{categoryId}:
+    patch:
+      operationId: updateCategory
+      tags: [shop]
+      summary: Update a category
+      parameters:
+        - in: path
+          name: categoryId
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CategoryInput" }
+      responses:
+        "200":
+          description: Updated category
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Category" }
+    delete:
+      operationId: deleteCategory
+      tags: [shop]
+      summary: Archive a category
+      parameters:
+        - in: path
+          name: categoryId
+          required: true
+          schema: { type: integer }
+      responses:
+        "204": { description: Category archived }
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [shop]
+      summary: List recent orders and payment status
+      responses:
+        "200":
+          description: Orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+  /orders/{order_id}/mark-delivered:
+    post:
+      operationId: markManualOrderDelivered
+      tags: [shop]
+      summary: Confirm owner-fulfilled manual delivery
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "404":
+          description: Order not found
+        "409":
+          description: Order is not awaiting manual delivery
+  /customers:
+    get:
+      operationId: listCustomers
+      tags: [shop]
+      summary: List customer profiles and spending
+      responses:
+        "200":
+          description: Customers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Customer"
+  /customers/{telegram_id}:
+    get:
+      operationId: getCustomerProfile
+      tags: [shop]
+      summary: Get purchase and referral details for a customer
+      parameters:
+        - name: telegram_id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Customer profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerProfile"
+        "404":
+          description: Customer not found
+  /coupons:
+    get:
+      operationId: listCoupons
+      tags: [operations]
+      summary: List coupons
+      responses:
+        "200":
+          description: Coupons
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Coupon"
+    post:
+      operationId: createCoupon
+      tags: [operations]
+      summary: Create a coupon
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CouponInput"
+      responses:
+        "201":
+          description: Created coupon
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Coupon"
+  /coupons/{couponId}:
+    patch:
+      operationId: updateCoupon
+      tags: [operations]
+      summary: Update coupon limits or status
+      parameters:
+        - in: path
+          name: couponId
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CouponUpdate" }
+      responses:
+        "200":
+          description: Updated coupon
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Coupon" }
+    delete:
+      operationId: deleteCoupon
+      tags: [operations]
+      summary: Deactivate a coupon
+      parameters:
+        - in: path
+          name: couponId
+          required: true
+          schema: { type: integer }
+      responses:
+        "204": { description: Coupon deactivated }
+  /support:
+    get:
+      operationId: listSupportTickets
+      tags: [operations]
+      summary: List support tickets
+      responses:
+        "200":
+          description: Support tickets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SupportTicket"
+  /support/{ticketId}/reply:
+    post:
+      operationId: replyToTicket
+      tags: [operations]
+      summary: Reply to a ticket
+      parameters:
+        - in: path
+          name: ticketId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketReply"
+      responses:
+        "200":
+          description: Updated ticket
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportTicket"
+  /emojis:
+    get:
+      operationId: listCustomEmojis
+      tags: [operations]
+      summary: List saved Telegram custom emoji IDs
+      responses:
+        "200":
+          description: Saved emoji IDs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CustomEmoji"
+    post:
+      operationId: createCustomEmoji
+      tags: [operations]
+      summary: Save a Telegram custom emoji ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomEmojiInput"
+      responses:
+        "201":
+          description: Saved emoji ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomEmoji"
+  /emojis/{emojiId}:
+    patch:
+      operationId: updateCustomEmoji
+      tags: [operations]
+      summary: Update a saved custom emoji
+      parameters:
+        - in: path
+          name: emojiId
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CustomEmojiInput" }
+      responses:
+        "200":
+          description: Updated custom emoji
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomEmoji" }
+    delete:
+      operationId: deleteCustomEmoji
+      tags: [operations]
+      summary: Delete a saved custom emoji
+      parameters:
+        - in: path
+          name: emojiId
+          required: true
+          schema: { type: integer }
+      responses:
+        "204": { description: Custom emoji deleted }
+  /campaigns:
+    get:
+      operationId: listCampaigns
+      tags: [operations]
+      summary: List promotional templates and broadcast reports
+      responses:
+        "200":
+          description: Campaigns
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Campaign"
+    post:
+      operationId: createCampaign
+      tags: [operations]
+      summary: Create a promotional template
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CampaignInput"
+      responses:
+        "201":
+          description: Created campaign
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+  /campaigns/{campaignId}/send:
+    post:
+      operationId: sendCampaign
+      tags: [operations]
+      summary: Broadcast a saved campaign to opted-in customers
+      parameters:
+        - in: path
+          name: campaignId
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Delivery result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignSendResult" }
+  /payments:
+    get:
+      operationId: listPayments
+      tags: [operations]
+      summary: List payment attempts and transaction verification logs
+      responses:
+        "200":
+          description: Payment history
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Payment" }
+  /settings:
+    get:
+      operationId: getShopSettings
+      tags: [operations]
+      summary: Read safe, non-secret shop configuration
+      responses:
+        "200":
+          description: Publicly safe configuration values
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShopSettings" }
+    patch:
+      operationId: updateShopSettings
+      tags: [operations]
+      summary: Update shop configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ShopSettingsInput" }
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShopSettings" }
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    AdminSession:
+      type: object
+      properties:
+        authenticated: { type: boolean }
+        telegram_id: { type: ["integer", "null"] }
+        first_name: { type: ["string", "null"] }
+      required: [authenticated, telegram_id, first_name]
+    AdminLoginConfig:
+      type: object
+      properties:
+        bot_username: { type: ["string", "null"] }
+      required: [bot_username]
+    TelegramLogin:
+      type: object
+      properties:
+        id: { type: integer }
+        first_name: { type: string }
+        username: { type: ["string", "null"] }
+        photo_url: { type: ["string", "null"] }
+        auth_date: { type: integer }
+        hash: { type: string }
+      required: [id, first_name, auth_date, hash]
+    Dashboard:
+      type: object
+      properties:
+        revenue_usdt: { type: string }
+        orders_total: { type: integer }
+        orders_pending: { type: integer }
+        customers_total: { type: integer }
+        referrals_total: { type: integer }
+        products_total: { type: integer }
+        recent_orders:
+          type: array
+          items: { $ref: "#/components/schemas/Order" }
+        top_products:
+          type: array
+          items: { $ref: "#/components/schemas/TopProduct" }
+      required: [revenue_usdt, orders_total, orders_pending, customers_total, referrals_total, products_total, recent_orders, top_products]
+    Product:
+      type: object
+      properties:
+        id: { type: integer }
+        category_id: { type: ["integer", "null"] }
+        category_name: { type: ["string", "null"] }
+        name: { type: string }
+        description: { type: string }
+        price_usdt: { type: string }
+        stock: { type: integer }
+        delivery_type: { type: string }
+        delivery_content: { type: string }
+        image_url: { type: ["string", "null"] }
+        custom_emoji_id: { type: ["string", "null"] }
+        is_active: { type: boolean }
+        is_hot: { type: boolean }
+        created_at: { type: string, format: date-time }
+      required: [id, name, description, price_usdt, stock, delivery_type, is_active, is_hot, created_at]
+    ProductInput:
+      type: object
+      properties:
+        category_id: { type: ["integer", "null"] }
+        name: { type: string, minLength: 1 }
+        description: { type: string }
+        price_usdt: { type: string }
+        stock: { type: integer, minimum: 0 }
+        delivery_type: { type: string, enum: [text, file, manual] }
+        delivery_content: { type: string }
+        image_url: { type: ["string", "null"] }
+        custom_emoji_id: { type: ["string", "null"] }
+        is_active: { type: boolean }
+        is_hot: { type: boolean }
+      required: [name, description, price_usdt, stock, delivery_type, delivery_content, is_active, is_hot]
+    ProductUpdate:
+      allOf:
+        - $ref: "#/components/schemas/ProductInput"
+    Category:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        sort_order: { type: integer }
+        is_active: { type: boolean }
+      required: [id, name, sort_order, is_active]
+    CategoryInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        sort_order: { type: integer }
+        is_active: { type: boolean }
+      required: [name, sort_order, is_active]
+    Order:
+      type: object
+      properties:
+        id: { type: integer }
+        order_code: { type: string }
+        product_name: { type: string }
+        customer_name: { type: string }
+        telegram_id: { type: integer }
+        amount_usdt: { type: string }
+        payment_method: { type: string }
+        status: { type: string }
+        delivery_status: { type: string }
+        transaction_hash: { type: ["string", "null"] }
+        provider_order_id: { type: ["string", "null"] }
+        created_at: { type: string, format: date-time }
+      required: [id, order_code, product_name, customer_name, telegram_id, amount_usdt, payment_method, status, delivery_status, created_at]
+    TopProduct:
+      type: object
+      properties:
+        product_name: { type: string }
+        units_sold: { type: integer }
+        revenue_usdt: { type: string }
+      required: [product_name, units_sold, revenue_usdt]
+    Customer:
+      type: object
+      properties:
+        telegram_id: { type: integer }
+        username: { type: ["string", "null"] }
+        first_name: { type: string }
+        orders_total: { type: integer }
+        spent_usdt: { type: string }
+        referral_count: { type: integer }
+        joined_at: { type: string, format: date-time }
+      required: [telegram_id, first_name, orders_total, spent_usdt, referral_count, joined_at]
+    ReferralCustomer:
+      type: object
+      properties:
+        telegram_id: { type: integer }
+        username: { type: ["string", "null"] }
+        first_name: { type: string }
+        joined_at: { type: string, format: date-time }
+      required: [telegram_id, first_name, joined_at]
+    CustomerProfile:
+      type: object
+      properties:
+        telegram_id: { type: integer }
+        username: { type: ["string", "null"] }
+        first_name: { type: string }
+        joined_at: { type: string, format: date-time }
+        orders_total: { type: integer }
+        spent_usdt: { type: string }
+        referral_count: { type: integer }
+        referral_balance_usdt: { type: string }
+        referrer: { anyOf: [{ $ref: "#/components/schemas/ReferralCustomer" }, { type: "null" }] }
+        referrals:
+          type: array
+          items: { $ref: "#/components/schemas/ReferralCustomer" }
+        orders:
+          type: array
+          items: { $ref: "#/components/schemas/Order" }
+      required: [telegram_id, first_name, joined_at, orders_total, spent_usdt, referral_count, referral_balance_usdt, referrals, orders]
+    Coupon:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        discount_type: { type: string, enum: [percent, fixed] }
+        discount_value: { type: string }
+        max_uses: { type: ["integer", "null"] }
+        uses: { type: integer }
+        expires_at: { type: ["string", "null"], format: date-time }
+        is_active: { type: boolean }
+      required: [id, code, discount_type, discount_value, uses, is_active]
+    CouponInput:
+      type: object
+      properties:
+        code: { type: string, minLength: 1 }
+        discount_type: { type: string, enum: [percent, fixed] }
+        discount_value: { type: string }
+        max_uses: { type: ["integer", "null"], minimum: 1 }
+        expires_at: { type: ["string", "null"], format: date-time }
+      required: [code, discount_type, discount_value]
+    CouponUpdate:
+      type: object
+      properties:
+        discount_type: { type: string, enum: [percent, fixed] }
+        discount_value: { type: string }
+        max_uses: { type: ["integer", "null"], minimum: 1 }
+        expires_at: { type: ["string", "null"], format: date-time }
+        is_active: { type: boolean }
+    SupportTicket:
+      type: object
+      properties:
+        id: { type: integer }
+        telegram_id: { type: integer }
+        customer_name: { type: string }
+        message: { type: string }
+        latest_reply: { type: ["string", "null"] }
+        status: { type: string }
+        created_at: { type: string, format: date-time }
+      required: [id, telegram_id, customer_name, message, status, created_at]
+    TicketReply:
+      type: object
+      properties:
+        message: { type: string, minLength: 1 }
+      required: [message]
+    CustomEmoji:
+      type: object
+      properties:
+        id: { type: integer }
+        label: { type: string }
+        emoji_id: { type: string }
+        created_at: { type: string, format: date-time }
+      required: [id, label, emoji_id, created_at]
+    CustomEmojiInput:
+      type: object
+      properties:
+        label: { type: string, minLength: 1 }
+        emoji_id: { type: string, minLength: 1 }
+      required: [label, emoji_id]
+    Campaign:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        message: { type: string }
+        image_url: { type: ["string", "null"] }
+        button_text: { type: ["string", "null"] }
+        button_url: { type: ["string", "null"] }
+        status: { type: string }
+        sent_count: { type: integer }
+        failed_count: { type: integer }
+        created_at: { type: string, format: date-time }
+      required: [id, title, message, status, sent_count, failed_count, created_at]
+    CampaignInput:
+      type: object
+      properties:
+        title: { type: string, minLength: 1 }
+        message: { type: string, minLength: 1 }
+        image_url: { type: ["string", "null"] }
+        button_text: { type: ["string", "null"] }
+        button_url: { type: ["string", "null"] }
+      required: [title, message]
+    CampaignSendResult:
+      type: object
+      properties:
+        sent: { type: integer }
+        failed: { type: integer }
+      required: [sent, failed]
+    Payment:
+      type: object
+      properties:
+        id: { type: integer }
+        order_code: { type: string }
+        telegram_id: { type: integer }
+        method: { type: string }
+        amount: { type: string }
+        status: { type: string }
+        transaction_hash: { type: ["string", "null"] }
+        provider_order_id: { type: ["string", "null"] }
+        confirmations: { type: integer }
+        details: { type: ["string", "null"] }
+        created_at: { type: string, format: date-time }
+      required: [id, order_code, telegram_id, method, amount, status, confirmations, details, created_at]
+    ShopSettings:
+      type: object
+      properties:
+        shop_name: { type: string }
+        support_username: { type: ["string", "null"] }
+        usdt_wallet: { type: ["string", "null"] }
+        bsc_confirmations: { type: integer }
+        referrals_enabled: { type: boolean }
+        referral_reward_percent: { type: string }
+        binance_pay_enabled: { type: boolean }
+      required: [shop_name, bsc_confirmations, referrals_enabled, referral_reward_percent, binance_pay_enabled]
+    ShopSettingsInput:
+      type: object
+      properties:
+        shop_name: { type: string }
+        support_username: { type: ["string", "null"] }
+        usdt_wallet: { type: ["string", "null"] }
+        bsc_confirmations: { type: integer, minimum: 1 }
+        referrals_enabled: { type: boolean }
+        referral_reward_percent: { type: string }
+      required: [shop_name, support_username, usdt_wallet, bsc_confirmations, referrals_enabled, referral_reward_percent]
+
