@@ -1,0 +1,3 @@
+Digital Perks GitHub import
+
+Extract this ZIP, then upload the extracted repository contents to a new GitHub repository. Do not upload .env files or secrets. Keep Render credentials in Render environment settings.

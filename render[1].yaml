@@ -1,0 +1,66 @@
+envVarGroups:
+  - name: digital-perks-runtime
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.9
+      - key: DATABASE_URL
+        sync: false
+      - key: BOT_TOKEN
+        sync: false
+      - key: ADMIN_TELEGRAM_IDS
+        sync: false
+      - key: TELEGRAM_BOT_USERNAME
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: USDT_BEP20_WALLET
+        sync: false
+      - key: BSC_RPC_URL
+        value: https://bsc-dataseed.binance.org
+      - key: BSC_CONFIRMATIONS
+        value: "12"
+      - key: USDT_BEP20_CONTRACT
+        value: 0x55d398326f99059fF775485246999027B3197955
+      - key: BINANCE_PAY_API_SECRET
+        sync: false
+      - key: BINANCE_PAY_CERTIFICATE_SN
+        sync: false
+      - key: BINANCE_PAY_PUBLIC_KEY
+        sync: false
+      - key: BINANCE_PAY_WEBHOOK_URL
+        sync: false
+      - key: SHOP_NAME
+        value: Digital Perks
+      - key: SUPPORT_USERNAME
+        sync: false
+      - key: LOG_LEVEL
+        value: INFO
+
+services:
+  - type: web
+    name: digital-perks-admin
+    runtime: python
+    plan: starter
+    envVarGroups:
+      - digital-perks-runtime
+    buildCommand: >-
+      python -m pip install --upgrade pip &&
+      python -m pip install -r requirements.txt &&
+      corepack enable &&
+      pnpm install --frozen-lockfile &&
+      PORT=10000 BASE_PATH=/digital-perks/
+      pnpm --filter @workspace/digital-perks run build
+    preDeployCommand: alembic upgrade head
+    startCommand: uvicorn digital_perks.api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+
+  - type: worker
+    name: digital-perks-bot
+    runtime: python
+    plan: starter
+    envVarGroups:
+      - digital-perks-runtime
+    buildCommand: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+    startCommand: python -m digital_perks.bot
+    autoDeployTrigger: commit
