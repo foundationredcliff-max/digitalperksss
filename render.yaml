@@ -1,38 +1,22 @@
 envVarGroups:
   - name: digital-perks-runtime
+    # Add credentials and payment settings to this group in Render's dashboard.
+    # Render does not support sync: false for variables inside environment groups.
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.9
-      - key: DATABASE_URL
-        sync: false
-      - key: BOT_TOKEN
-        sync: false
-      - key: ADMIN_TELEGRAM_IDS
-        sync: false
-      - key: TELEGRAM_BOT_USERNAME
-        sync: false
+      - key: NODE_VERSION
+        value: 22.16.0
       - key: SESSION_SECRET
         generateValue: true
-      - key: USDT_BEP20_WALLET
-        sync: false
       - key: BSC_RPC_URL
         value: https://bsc-dataseed.binance.org
       - key: BSC_CONFIRMATIONS
         value: "12"
       - key: USDT_BEP20_CONTRACT
         value: 0x55d398326f99059fF775485246999027B3197955
-      - key: BINANCE_PAY_API_SECRET
-        sync: false
-      - key: BINANCE_PAY_CERTIFICATE_SN
-        sync: false
-      - key: BINANCE_PAY_PUBLIC_KEY
-        sync: false
-      - key: BINANCE_PAY_WEBHOOK_URL
-        sync: false
       - key: SHOP_NAME
         value: Digital Perks
-      - key: SUPPORT_USERNAME
-        sync: false
       - key: LOG_LEVEL
         value: INFO
 
